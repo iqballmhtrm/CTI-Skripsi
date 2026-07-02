@@ -28,16 +28,13 @@
 │                │  (serangan menuju VICTIM .106:22/.106:80)          │
 │                ▼                                                    │
 │         VICTIM (192.168.56.106) — Ubuntu + Apache 2.4              │
-│                │                                                    │
-│                │  Traffic host-only di-mirror ke SOC               │
-│                ▼  (promiscuous "allow-all" pada adapter SOC)        │
-│         SURICATA IDS (di SOC, interface enp0s8, mode SPAN)          │
+│         SURICATA IDS (di VICTIM, interface enp0s8)                  │
 │         ├── Deteksi paket mencurigakan (app-layer HTTP aktif)       │
 │         ├── Match custom.rules (SID 1000010/20/30)                  │
 │         └── [T1] Alert di-raise → /var/log/suricata/eve.json        │
 │                │                                                    │
-│                ▼                                                    │
-│         FILEBEAT → Logstash (port 5044)                             │
+│                ▼  Filebeat victim → Logstash SOC :5044             │
+│         FILEBEAT (VICTIM) → Logstash (SOC)                          │
 │                │                                                    │
 │                ▼                                                    │
 │         LOGSTASH PIPELINE (soc-pipeline.conf)                       │
@@ -79,11 +76,11 @@
 - **MTTR** = T2 − T0 (Mean Time to Respond)
 
 **Catatan arsitektur monitoring (penting untuk replikasi):**
-Suricata berjalan di SOC dan memantau interface host-only `enp0s8`. Agar SOC
-dapat melihat traffic antar-VM (attacker→victim) yang bukan ditujukan ke SOC,
-adapter host-only SOC diset **promiscuous "allow-all"** (mode span/mirror).
-Tanpa ini, switch host-only VirtualBox hanya meneruskan unicast ke tujuannya,
-sehingga Suricata SOC tidak akan melihat serangan .110→.106.
+Suricata berjalan di **VICTIM-NODE** dan memantau interface `enp0s8` node korban.
+Karena seluruh trafik serangan (Nmap/Hydra/Nikto) ditujukan langsung ke victim
+(`192.168.56.106`), Suricata pada victim melihat paket tersebut secara native
+tanpa memerlukan mode promiscuous/mirror. Alert (`eve.json`) kemudian dikirim
+oleh Filebeat victim ke Logstash pada SOC-SERVER melalui port 5044.
 
 ---
 
@@ -270,10 +267,10 @@ teknis mendalam — mendukung keputusan cepat di luar ruang kendali (out-of-band
 
 ```bash
 # 1. Pastikan 3 VM berjalan: SOC-SERVER, VICTIM-NODE, ATTACKER-NODE
-# 2. SOC — pastikan promiscuous mode aktif (agar Suricata lihat traffic antar-VM):
-#    VBoxManage controlvm SOC-SERVER nicpromisc2 allow-all
+# 2. VICTIM — pastikan Suricata & Filebeat aktif (sumber deteksi):
+#    systemctl status suricata filebeat   (di victim 192.168.56.106)
 # 3. SOC — semua service running:
-sudo systemctl status elasticsearch kibana logstash filebeat suricata wazuh-manager
+sudo systemctl status elasticsearch kibana logstash filebeat wazuh-manager
 # 4. Buka Kibana: http://192.168.56.10:5601
 #    → Dashboard "cti-dashboard-final-v2", Last 15 min, auto-refresh 5s
 # 5. Buka channel Telegram "NETWORK SECURITY INCIDENT REPORTING"
@@ -328,7 +325,7 @@ bash /tmp/demo_attack.sh _ nikto  # Web scan    → SID 1000030
 
 | # | Komponen | Peran | Lokasi |
 |---|----------|-------|--------|
-| 1 | Suricata IDS | Deteksi jaringan (SID 1000010/20/30), app-layer HTTP | SOC (enp0s8, promiscuous) |
+| 1 | Suricata IDS | Deteksi jaringan (SID 1000010/20/30), app-layer HTTP | VICTIM-NODE (enp0s8) |
 | 2 | Wazuh Manager | HIDS, Active Response, integrasi Telegram & AbuseIPDB | SOC |
 | 3 | Filebeat | Kirim eve.json → Logstash | SOC |
 | 4 | Logstash | Enrichment MITRE/Pyramid/GeoIP + research real-time output | SOC (soc-pipeline.conf) |
@@ -348,7 +345,7 @@ Perubahan/temuan selama validasi end-to-end sesi ini:
 | Aspek | Sebelum | Sesudah (tervalidasi) |
 |-------|---------|----------------------|
 | Attacker VM | ATTACKER-NODE lama (disk hilang) | Kali 2026.1 di-rename ATTACKER-NODE, IP statis .110 (nmcli) |
-| Suricata melihat traffic | Asumsi | Promiscuous "allow-all" di SOC → traffic .110→.106 terlihat |
+| Sumber deteksi | (terverifikasi) | Suricata di VICTIM-NODE (sesuai naskah); Filebeat victim → Logstash SOC :5044. Promiscuous SOC TIDAK diperlukan. |
 | Pipeline research real-time | Belum teruji | Terverifikasi: nmap/hydra/nikto masuk cti-research-alerts-iqbal |
 | Bug signature_id | Filter research tidak jalan (array) | Normalisasi ruby array→scalar → filter cocok |
 | SOAR webhook | Untuk semua alert (pipeline stall) | Dibatasi ke alert research (cegah backlog) |

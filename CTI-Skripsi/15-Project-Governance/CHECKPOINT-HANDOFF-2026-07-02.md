@@ -1,8 +1,15 @@
 # CHECKPOINT & HANDOFF — 2026-07-02
 
-> Dokumen kesinambungan sesi. Dibuat saat token habis agar sesi berikut lanjut
-> **sesuai konteks**. Status: **SISTEM BELUM SELARAS — belum boleh dinyatakan selesai.**
-> Dokumentasi (Buku SOC & Draft Skripsi) BELUM boleh diedit sampai sistem selaras.
+> Dokumen kesinambungan sesi. Status per pembaruan 2026-07-02 (sore):
+> **SEBAGIAN BESAR SISTEM SUDAH SELARAS.** Masalah utama (dashboard duplikat,
+> basemap, index kotor, arsitektur Suricata) sudah dibereskan. Sisa: verifikasi
+> akhir + persetujuan user sebelum masuk tahap dokumentasi (Buku SOC & Draft Skripsi).
+>
+> **KOREKSI PENTING (D-3): Suricata BENAR di VICTIM-NODE** (sesuai naskah Bab3/4).
+> Terverifikasi: alert `agent.name=victim-node`, Filebeat victim→Logstash SOC:5044,
+> deteksi jalan TANPA promiscuous SOC (dites: nmap→.106 tetap masuk research index).
+> WORKFLOW & README yang sempat keliru menyebut "Suricata di SOC" SUDAH dikoreksi
+> ke victim. Promiscuous SOC di-reset ke `deny` (tidak diperlukan).
 
 ---
 

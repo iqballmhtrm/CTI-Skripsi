@@ -28,8 +28,10 @@ serangan, dan metrik hasil.
 ```
 ATTACKER (.110)  ──serangan──▶  VICTIM (.106)
    Kali Linux                    Ubuntu + Apache
-                                       │ traffic dimonitor
+   Nmap/Hydra/Nikto              Suricata (NIDS) + Wazuh Agent
+                                       │ Filebeat kirim eve.json / alert
                                        ▼
                                  SOC (.10)
-                    Suricata · Wazuh · ELK · SOAR · Telegram
+                    Logstash · Elasticsearch · Kibana ·
+                    Wazuh Manager · SOAR · Telegram
 ```
