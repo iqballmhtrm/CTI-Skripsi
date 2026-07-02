@@ -42,4 +42,57 @@ Tiap tabel jelaskan: mengapa dibuat, apa yang dibandingkan, cara membaca, hubung
 Buku ajar lengkap, konsisten dengan skripsi, tiap bab berkesinambungan, tidak kehilangan satu pun komponen penelitian, tidak mengurangi pembahasan. Boleh menambah teori pendukung/gambar/tabel/diagram agar lebih komprehensif dari skripsi, tetap konsisten dengan hasil penelitian.
 
 ---
+
+## PRINSIP VISUALISASI (WAJIB dijelaskan di dokumentasi — BUKAN diimplementasi ulang di dashboard)
+
+> Keputusan user (2026-07-02): dashboard tidak diubah lagi; prinsip berikut
+> dijelaskan secara AKADEMIK di buku ajar/skripsi sebagai landasan teori dan
+> justifikasi desain "Optimisasi Visualisasi". Ini pembeda ilmiah penelitian.
+
+**1. Abstraksi (abstraction).** Menyederhanakan kompleksitas & hanya menampilkan
+informasi relevan bagi pengguna. Analogi dashboard mobil: pengemudi cukup melihat
+kecepatan/bahan bakar/temperatur, bukan ECU/CAN Bus/Fuel Injection/Sensor O2 —
+detail teknis tetap ada di ECU (back-end). Analogi ke penelitian: MITRE sebagai
+knowledge base internal di Elasticsearch; dashboard menampilkan nama teknik yang
+komunikatif, kode teknis tersimpan untuk korelasi/referensi.
+
+**2. Pengungkapan Bertahap (progressive disclosure).** Tampilkan informasi
+inti dulu; detail teknis muncul saat pengguna meminta (klik).
+Contoh alur: Dashboard → "Pemindaian Layanan Jaringan" → (klik) → MITRE ATT&CK:
+Network Service Discovery, Technique ID T1046, Tactic Discovery → (klik) →
+deskripsi lengkap, referensi, prosedur, mitigasi, deteksi.
+
+**3. Reduksi Beban Kognitif (cognitive load) & User-Centered Visualization.**
+Kode "T1046" bermakna bagi peneliti/praktisi MITRE, tetapi bagi pengguna
+operasional nama "Network Service Discovery" / "Pemindaian Layanan Jaringan"
+lebih komunikatif. Kode tetap bernilai sebagai *unique identifier* untuk
+konsistensi dengan MITRE — disimpan di belakang layar (korelasi, pencarian,
+referensi). Uji UX sederhana: Dashboard A (T1046, T1110.001, T1595.002) vs
+Dashboard B (Pemindaian Layanan Jaringan, Brute Force Password, Pemindaian
+Kerentanan Web) → B lebih mudah dipahami; pengguna tak perlu menghafal kode.
+
+**Struktur data ideal (tetap tersimpan, ditampilkan selektif):**
+`mitre.id` = T1046 · `mitre.name` = Network Service Discovery · `mitre.tactic` =
+Discovery · `mitre.reference` = https://attack.mitre.org/... Yang DITAMPILKAN di
+Kibana: nama teknik (bukan kode); kode muncul saat klik/ekspor laporan.
+
+**Contoh sajian berorientasi keputusan (untuk buku/laporan):**
+
+| Teknik Serangan | Taktik | Tingkat Risiko | Jumlah |
+|-----------------|--------|----------------|--------|
+| Pemindaian Layanan Jaringan | Penemuan (Discovery) | Sedang | 30 |
+| Serangan Brute Force Password | Akses Kredensial (Credential Access) | Tinggi | 30 |
+| Pemindaian Kerentanan Web | Pengintaian (Reconnaissance) | Tinggi | 30 |
+
+Detail teknis (mis. `MITRE Technique ID: T1046`) ditampilkan saat pengguna
+membuka detail atau mengekspor laporan.
+
+**Kaitan dengan judul & kontribusi:** "Optimisasi Visualisasi" ≠ menampilkan
+seluruh metadata, melainkan menyajikan informasi paling mudah dipahami pengambil
+keputusan TANPA menghilangkan informasi penting. Dengan menjelaskan prinsip ini,
+penelitian menunjukkan dashboard bukan hanya integrasi ELK + MITRE, tetapi
+penerapan abstraksi + progressive disclosure + user-centered visualization —
+selaras dengan tujuan mendukung pengambilan keputusan operasional.
+
+---
 *Acuan data hasil: MTTD avg 2.1s, MTTR avg 4.2s, Detection 100% (30 iterasi). Metrik & bukti dari sistem yang sudah divalidasi.*
