@@ -16,22 +16,46 @@ ES="https://localhost:9200"; INDEX="cti-mttd-mttr-iqbal"
 
 BULK=$(python3 - "$CSV" <<'PY'
 import sys,csv,json,datetime
+BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"]
+def laporan(at,status,src,t0):
+    if at=="hydra": jenis="Upaya Pembobolan Kata Sandi"; penj="Ada pihak yang mencoba menebak kata sandi untuk masuk ke sistem secara paksa dan berulang kali."; bahaya="TINGGI \U0001F534"
+    elif at=="nikto": jenis="Upaya Serangan ke Situs Web"; penj="Ada pihak yang mencoba menyerang atau memindai celah keamanan pada situs web server."; bahaya="TINGGI \U0001F534"
+    elif at=="nmap": jenis="Pemindaian Jaringan (Port Scanning)"; penj="Ada pihak yang memetakan pintu-pintu (port) jaringan server untuk mencari celah masuk."; bahaya="SEDANG \U0001F7E0"
+    else: jenis="Aktivitas Serangan Terdeteksi"; penj="Terdeteksi aktivitas mencurigakan yang berpotensi membahayakan sistem."; bahaya="SEDANG \U0001F7E0"
+    if status=="TERDETEKSI+DIBLOKIR": tindakan="Alamat penyerang sudah otomatis diblokir."
+    elif status=="TERDETEKSI": tindakan="Terdeteksi; belum dimitigasi (aktivitas pengintaian)."
+    else: tindakan="Serangan tidak sampai / tidak terdeteksi (kemungkinan sudah diblokir sebelumnya)."
+    waktu="-"
+    if t0 is not None:
+        dt=datetime.datetime.fromtimestamp(t0,datetime.timezone.utc)+datetime.timedelta(hours=7)
+        waktu="%02d %s %d, %02d:%02d WIB"%(dt.day,BULAN[dt.month-1],dt.year,dt.hour,dt.minute)
+    m ="\U0001F6A8 PERINGATAN KEAMANAN\n"
+    m+="──────────\n\n"
+    m+=jenis+"\n\n"
+    m+="\U0001F534 Tingkat Bahaya : "+bahaya+"\n"
+    m+="\U0001F4CD Asal Serangan  : "+src+"\n"
+    m+="\U0001F3AF Server Sasaran : victim-node\n"
+    m+="\U0001F550 Waktu          : "+waktu+"\n\n"
+    m+="\U0001F4AC Penjelasan:\n"+penj+"\n\n"
+    m+="✅ Tindakan Sistem:\n"+tindakan
+    return m
 out=[]
 with open(sys.argv[1]) as f:
     for r in csv.DictReader(f):
         def i(v):
             v=(v or "").strip(); return int(v) if v not in ("","null","NA") else None
-        t0=i(r["T0_epoch"])
-        doc={"iter":i(r["iter"]),"attack_type":r["attack_type"].strip(),"sid":r["sid"].strip(),
+        t0=i(r["T0_epoch"]); at=r["attack_type"].strip(); st=r["status"].strip(); src=r["src_ip"].strip()
+        doc={"iter":i(r["iter"]),"attack_type":at,"sid":r["sid"].strip(),
              "T0_epoch":t0,"T1_epoch":i(r["T1_epoch"]),"T2_epoch":i(r["T2_epoch"]),
              "mttd_s":i(r["MTTD_s"]),"mttr_s":i(r["MTTR_s"]),
-             "status":r["status"].strip(),"bobot":i(r["bobot"]),
+             "status":st,"bobot":i(r["bobot"]),
              "keterangan":r["keterangan"].strip(),
-             "src_ip":r["src_ip"].strip(),"source":{"ip":r["src_ip"].strip()}}
+             "laporan_insiden":laporan(at,st,src,t0),
+             "src_ip":src,"source":{"ip":src}}
         if t0 is not None:
             doc["@timestamp"]=datetime.datetime.fromtimestamp(t0,datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
         out.append(json.dumps({"index":{"_index":"cti-mttd-mttr-iqbal"}}))
-        out.append(json.dumps(doc))
+        out.append(json.dumps(doc,ensure_ascii=False))
 print("\n".join(out))
 PY
 )
