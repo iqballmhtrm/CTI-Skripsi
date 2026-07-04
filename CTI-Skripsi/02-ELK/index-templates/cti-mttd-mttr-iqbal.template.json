@@ -1,0 +1,24 @@
+{
+  "index_patterns": ["cti-mttd-mttr-iqbal*"],
+  "priority": 200,
+  "template": {
+    "settings": { "number_of_replicas": 0 },
+    "mappings": {
+      "dynamic": true,
+      "properties": {
+        "@timestamp":      { "type": "date" },
+        "iter":            { "type": "long" },
+        "mttd_s":          { "type": "long" },
+        "mttr_s":          { "type": "long" },
+        "bobot":           { "type": "long" },
+        "sid":             { "type": "keyword" },
+        "src_ip":          { "type": "keyword" },
+        "attack_type":     { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } } },
+        "status":          { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } } },
+        "keterangan":      { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } } },
+        "laporan_insiden": { "type": "text" },
+        "source":          { "properties": { "ip": { "type": "keyword" } } }
+      }
+    }
+  }
+}

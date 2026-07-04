@@ -1,0 +1,19 @@
+{
+  "index_patterns": ["cti-research-alerts-iqbal*"],
+  "priority": 200,
+  "template": {
+    "settings": { "number_of_replicas": 0 },
+    "mappings": {
+      "dynamic": true,
+      "properties": {
+        "@timestamp":  { "type": "date" },
+        "attack_type": { "type": "keyword" },
+        "scenario":    { "type": "keyword" },
+        "status":      { "type": "keyword" },
+        "data":   { "properties": { "src_ip": { "type": "keyword" }, "dest_ip": { "type": "keyword" } } },
+        "mitre":  { "properties": { "technique_id": { "type": "keyword" }, "technique_name": { "type": "keyword" }, "tactic": { "type": "keyword" } } },
+        "source": { "properties": { "ip": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } } } } }
+      }
+    }
+  }
+}
