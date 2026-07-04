@@ -15,8 +15,10 @@
 #   - Serangan gagal/terblokir -> dicatat NO_DETECT apa adanya (tak dibuang).
 #   - Menyimpan T0/T1/T2 MENTAH + status + bobot + keterangan.
 #
-# BOBOT (skor kelengkapan deteksi->respons):
-#   0 = NO_DETECT | 1 = TERDETEKSI (tanpa mitigasi) | 2 = TERDETEKSI+DIBLOKIR
+# BOBOT (skor prioritas insiden, skala 10/5/1):
+#   10 = TERDETEKSI+DIBLOKIR (kritis, ditangani OTOMATIS sistem)
+#    5 = TERDETEKSI (perlu penilaian/tindakan ANALIS)
+#    1 = NO_DETECT (tidak sampai / cukup dicatat)
 #
 # Usage:  ./ukur-serangan.sh <nmap|hydra|nikto> <ELASTIC_PASSWORD>
 # =====================================================================
@@ -73,16 +75,16 @@ wait "$APID" 2>/dev/null || true
 
 MTTD=""; MTTR=""
 if [ -z "$T1" ]; then
-  STATUS="NO_DETECT"; BOBOT=0
+  STATUS="NO_DETECT"; BOBOT=1
   KET="Tidak terdeteksi (kemungkinan IP masih terblokir dari serangan sebelumnya atau gagal konek)"
 elif [ -z "$T2" ]; then
   MTTD=$((T1-T0)); [ "$MTTD" -lt 0 ] && MTTD=0
-  STATUS="TERDETEKSI"; BOBOT=1
-  KET="Terdeteksi sensor dalam ${MTTD}s; tidak dimitigasi (recon/kebijakan)"
+  STATUS="TERDETEKSI"; BOBOT=5
+  KET="Terdeteksi sensor dalam ${MTTD}s; perlu penilaian analis (tidak dimitigasi otomatis)"
 else
   MTTD=$((T1-T0)); [ "$MTTD" -lt 0 ] && MTTD=0
   MTTR=$((T2-T1)); [ "$MTTR" -lt 0 ] && MTTR=0
-  STATUS="TERDETEKSI+DIBLOKIR"; BOBOT=2
+  STATUS="TERDETEKSI+DIBLOKIR"; BOBOT=10
   KET="Terdeteksi ${MTTD}s, lalu IP diblokir otomatis; waktu respons ${MTTR}s"
 fi
 echo "$ITER,$TYPE,$SID,$T0,${T1:-},${T2:-},${MTTD:-},${MTTR:-},$STATUS,$BOBOT,\"$KET\",$SRC" >> "$CSV"
