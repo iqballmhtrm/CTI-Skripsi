@@ -60,3 +60,36 @@ Alat: `protocols/ukur-serangan.sh` (satu pengukuran) & `protocols/kumpul-data.sh
 | Timeline, Distribusi, MITRE, Threat Actor, Total Alert | `cti-research-alerts-iqbal` (real-time dari pipeline Suricata→Logstash) |
 
 > Metrik evaluasi penelitian (Detection Rate, jumlah iterasi, validasi skenario) **dilaporkan di Bab 4**, di luar panel operasional, agar dashboard tetap fokus pada dukungan keputusan analis.
+
+## 6. Mengapa MTTD/MTTR Diukur pada Serangan Terkendali (Justifikasi untuk Penguji)
+
+**Pertanyaan yang wajar muncul:** "Mengapa MTTD/MTTR tercatat *per pengukuran* dan bukan otomatis *setiap ada serangan*?"
+
+### 6.1 Satu pengukuran = satu serangan NYATA
+Setiap iterasi pengukuran **meluncurkan satu serangan sungguhan** (nmap/hydra/nikto asli dari host penyerang), bukan penyisipan angka. Jadi "per iterasi" dan "per serangan" adalah hal yang **sama** — N iterasi berarti N serangan nyata yang terukur. Tidak ada data yang dikarang.
+
+### 6.2 Sistem memiliki DUA lapisan dengan pemicu berbeda (sengaja)
+
+| Lapisan | Sumber data | Pemicu | Yang dijawab |
+|---------|-------------|--------|--------------|
+| **Operasional (real-time)** | `cti-research-alerts-iqbal` | **Otomatis, setiap serangan** (termasuk organik) | "Apa yang sedang terjadi?" — Total Alert, Timeline, Threat Actor, MITRE |
+| **Pengukuran kinerja** | `cti-mttd-mttr-iqbal` | Serangan **terkendali** (T0 diketahui) | "Seberapa cepat sistem mendeteksi & merespons?" — MTTD, MTTR, bobot |
+
+Lapisan operasional **tetap bereaksi terhadap setiap serangan** secara otomatis. Yang memerlukan kondisi terkendali hanyalah **pengukuran kinerja**.
+
+### 6.3 Alasan fundamental: MTTD memerlukan T0 sebagai *ground-truth*
+Definisi terkunci: **MTTD = T1 − T0**, dengan **T0 = detik peluncuran serangan**.
+
+- T0 hanya **dapat diketahui secara pasti bila peneliti sendiri yang meluncurkan** serangan.
+- Untuk penyerang **organik/acak**, waktu mulai serangan **tidak pernah diketahui** oleh sistem (yang terekam hanyalah *saat alert muncul*, bukan *saat serangan dimulai*).
+- Menghitung MTTD tanpa T0 yang sahih akan **memaksa mengarang titik awal** — justru melanggar prinsip kejujuran data (Bagian 4).
+
+Karena itu, mengukur MTTD melalui **serangan terkendali dengan T0 tercatat** adalah **prosedur baku pada penelitian IDS/SOC**, bukan kelemahan sistem — melainkan syarat agar angka MTTD **valid dan dapat direplikasi penguji**.
+
+### 6.4 Catatan: MTTR secara teknis bisa otomatis, MTTD tidak
+- **MTTR = T2 − T1** = (waktu blokir) − (waktu deteksi). Keduanya **timestamp nyata di Elasticsearch**, sehingga MTTR *bisa* dihitung otomatis untuk setiap serangan (bahkan organik) tanpa T0.
+- **MTTD tetap memerlukan T0** sehingga tak dapat diotomasi untuk serangan organik.
+- Demi **konsistensi satu kerangka pengukuran** (MTTD dan MTTR dilaporkan dari populasi serangan yang sama), penelitian ini memilih **mengukur keduanya pada serangan terkendali**. Opsi menambah "MTTR operasional otomatis" tetap terbuka bila diperlukan sebagai pelengkap.
+
+### 6.5 Ringkasan sikap (untuk kalimat pembelaan sidang)
+> Sistem membedakan **kesadaran situasional** (otomatis, setiap serangan → dashboard operasional) dari **pengukuran kinerja deteksi–respons** (serangan terkendali dengan T0 tercatat). Pemisahan ini **disengaja dan sesuai kaidah ilmiah**: MTTD hanya bermakna bila titik awal serangan (T0) diketahui pasti, dan itu hanya terpenuhi pada serangan terkendali. Setiap serangan terkendali tetap **serangan nyata**, nilainya berasal dari **selisih timestamp asli**, dan hasil yang gagal terdeteksi pun **dicatat apa adanya**.
