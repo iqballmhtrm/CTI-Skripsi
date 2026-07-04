@@ -73,7 +73,11 @@ T2=""; w=0
 if [ -n "$T1" ]; then
   while [ -z "$T2" ] && [ $w -lt $MITIG_TIMEOUT ]; do sleep 1; w=$((w+1)); T2=$(get_ts "$QB"); done
 fi
-wait "$APID" 2>/dev/null || true
+# Pengukuran (T1/T2) sudah lengkap. Beri jeda singkat lalu HENTIKAN sisa serangan
+# (mis. nikto yang menggantung setelah IP diblokir) agar iterasi tidak lama.
+w=0; while kill -0 "$APID" 2>/dev/null && [ $w -lt 10 ]; do sleep 1; w=$((w+1)); done
+kill "$APID" 2>/dev/null || true
+ssh -n -o BatchMode=yes -o StrictHostKeyChecking=no "$ATTACKER" "pkill -9 -f 'nikto|hydra|nmap'" >/dev/null 2>&1 || true
 
 MTTD=""; MTTR=""
 if [ -z "$T1" ]; then
