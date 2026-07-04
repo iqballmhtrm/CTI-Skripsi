@@ -41,6 +41,8 @@ case "$TYPE" in
   nikto) SID=1000030; CMD="nikto -h http://$VICTIM";;
   *) echo "type harus: nmap | hydra | nikto" >&2; exit 2;;
 esac
+# nmap = recon, tak pernah memicu blokir -> tak perlu tunggu T2 lama
+[ "$TYPE" = "nmap" ] && MITIG_TIMEOUT=4
 
 es(){ curl -s -k --max-time 15 -u elastic:"$ESPASS" "$@"; }
 # Ambil @timestamp (epoch) event PERTAMA yg cocok dgn query -> waktu deteksi/blokir NYATA sensor
