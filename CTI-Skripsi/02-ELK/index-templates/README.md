@@ -8,6 +8,7 @@ skema tetap benar dan **panel tidak kosong**.
 |------|-------|---------------------------|
 | `cti-research-alerts-iqbal.template.json` | `cti-research-alerts-iqbal*` | `attack_type`, `scenario`, `data.src_ip`, `mitre.technique_id` = **keyword** (agregasi terms panel Timeline/Distribusi/Threat Actor/MITRE) |
 | `cti-mttd-mttr-iqbal.template.json` | `cti-mttd-mttr-iqbal*` | `mttd_s`/`mttr_s`/`bobot` = **long** (avg/sum); `attack_type.keyword`, `status.keyword` untuk KPI & tabel |
+| `cti-hids-iqbal.template.json` | `cti-hids-iqbal*` | deteksi HIDS Wazuh: `sensor`/`rule_description` = text+keyword, `source.ip`/`attack_type`/`mitre.*` = keyword (panel HIDS & korelasi NIDS↔HIDS) |
 
 ## Catatan endpoint (PENTING)
 Elasticsearch lab ini melayani **HTTPS**, bukan HTTP. Selalu:

@@ -93,3 +93,17 @@ Karena itu, mengukur MTTD melalui **serangan terkendali dengan T0 tercatat** ada
 
 ### 6.5 Ringkasan sikap (untuk kalimat pembelaan sidang)
 > Sistem membedakan **kesadaran situasional** (otomatis, setiap serangan → dashboard operasional) dari **pengukuran kinerja deteksi–respons** (serangan terkendali dengan T0 tercatat). Pemisahan ini **disengaja dan sesuai kaidah ilmiah**: MTTD hanya bermakna bila titik awal serangan (T0) diketahui pasti, dan itu hanya terpenuhi pada serangan terkendali. Setiap serangan terkendali tetap **serangan nyata**, nilainya berasal dari **selisih timestamp asli**, dan hasil yang gagal terdeteksi pun **dicatat apa adanya**.
+
+## 7. Deteksi Hibrida NIDS + HIDS (bukti integrasi & korelasi)
+
+Sesuai RM1/Tujuan-1 (integrasi HIDS *Wazuh* + NIDS *Suricata*) dan Tujuan-2 (korelasi event), serangan **SSH Brute Force** yang sama dibuktikan terdeteksi oleh **dua sensor heterogen**:
+
+| Sensor | Level | Sumber | Contoh deteksi | Jumlah (batch validasi) |
+|--------|-------|--------|----------------|:---:|
+| **NIDS (Suricata)** | Jaringan | `eve.json` (SID 1000020) | pola trafik SSH brute (ambang 5/60s) | 8 alert |
+| **HIDS (Wazuh)** | Host | `/var/log/auth.log` | `sshd: brute force…`, `authentication failed`, `PAM: User login failed` | 63 alert |
+
+- Deteksi HIDS dinormalkan oleh `protocols/hids-import.sh` ke index **`cti-hids-iqbal`** (durabel), field `sensor="HIDS"`, `attack_type="hydra"`, MITRE **T1110.001** (Credential Access). Filter: `location=/var/log/auth.log` + `rule.groups ∈ {authentication_failed, authentication_failures}` + `data.srcip` ada (mengecualikan login sukses/sesi ditutup).
+- Alert NIDS ditandai `sensor="NIDS"` (idempoten via importer). Panel **"Deteksi per Sensor (NIDS vs HIDS)"** memakai index-pattern gabungan `cti-research-alerts-iqbal,cti-hids-iqbal`.
+- **Nilai riset:** menegaskan **heterogenitas data teratasi** (satu dashboard, dua sumber) dan **korelasi lintas-sensor** — serangan tunggal tampak dari sudut jaringan *dan* host, memperkuat keyakinan analis (mengurangi *false confidence* deteksi sepihak).
+- Semua angka = **hitung nyata** dari log Wazuh/Suricata; tak ada penyisipan. Arsitektur memakai **index + importer terpisah** (tanpa mengubah pipeline produksi) demi stabilitas.
