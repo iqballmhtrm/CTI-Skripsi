@@ -54,7 +54,8 @@ with open(sys.argv[1]) as f:
              "src_ip":src,"source":{"ip":src}}
         if t0 is not None:
             doc["@timestamp"]=datetime.datetime.fromtimestamp(t0,datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-        out.append(json.dumps({"index":{"_index":"cti-mttd-mttr-iqbal"}}))
+        _id="mttd-%s-%s-%s"%(t0,at,doc["iter"])
+        out.append(json.dumps({"index":{"_index":"cti-mttd-mttr-iqbal","_id":_id}}))
         out.append(json.dumps(doc,ensure_ascii=False))
 print("\n".join(out))
 PY

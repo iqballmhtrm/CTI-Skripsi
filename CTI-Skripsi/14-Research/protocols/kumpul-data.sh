@@ -29,4 +29,8 @@ for type in nmap hydra nikto; do
     sleep 2
   done
 done
-echo "=== SELESAI. Impor ke dashboard: ./ukur-import.sh $ESPASS ==="
+echo "=== Semua serangan selesai — mengimpor OTOMATIS ke dashboard ==="
+# Impor otomatis (idempoten: _id deterministik, aman diulang, tak menggandakan)
+./ukur-import.sh "$ESPASS"   # -> panel MTTD/MTTR/Bobot/Insiden
+./hids-import.sh "$ESPASS"   # -> panel HIDS (Deteksi per Sensor & Host)
+echo "=== SELESAI. Semua panel terisi. Buka dashboard -> rentang Today. ==="
