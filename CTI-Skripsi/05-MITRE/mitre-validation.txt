@@ -1,0 +1,15 @@
+VALIDASI PEMETAAN MITRE ATT&CK — Sistem CTI SOC ELK
+Dihasilkan: 2026-07-05T10:35:51Z (dari kamus pipeline + data Elasticsearch nyata)
+======================================================================
+
+[1] Pemetaan Signature Suricata -> MITRE (kamus Logstash)
+  SID 1000010  Nmap Port Scan     -> T1046   Network Service Discovery   (Discovery)
+  SID 1000020  Hydra SSH Brute    -> T1110.001 Password Guessing         (Credential Access)
+  SID 1000030  Nikto Web Scan     -> T1595.002 Vulnerability Scanning     (Reconnaissance)
+
+[2] Verifikasi silang dari data nyata (index cti-research-alerts-iqbal)
+  nikto    -> T1595.002    (60 alert)
+  nmap     -> T1046        (18 alert)
+  hydra    -> T1110.001    (8 alert)
+
+[3] Kesimpulan: pemetaan konsisten kamus<->data. Tidak ada teknik 'Unmapped'.

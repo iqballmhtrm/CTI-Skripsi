@@ -1,0 +1,67 @@
+# ============================== Filebeat Inputs ==============================
+filebeat.inputs:
+
+# 1. Suricata eve.json (Network IDS Alerts)
+- type: filestream
+  id: suricata-eve-victim
+  enabled: true
+  paths:
+    - /var/log/suricata/eve.json
+  parsers:
+    - ndjson:
+        target: ""
+        add_error_key: true
+  fields:
+    service:
+      type: suricata
+    log_type: suricata-eve
+  fields_under_root: true
+
+# 2. Authentication log (sshd, sudo, dll)
+- type: filestream
+  id: auth-log-victim
+  enabled: true
+  paths:
+    - /var/log/auth.log
+  fields:
+    service:
+      type: auth
+    log_type: auth-syslog
+  fields_under_root: true
+
+# 3. Wazuh Active Response log (firewall-drop / MTTR T2)
+- type: filestream
+  id: wazuh-ar-victim
+  enabled: true
+  paths:
+    - /var/ossec/logs/active-responses.log
+  fields:
+    log_type: wazuh-ar
+  fields_under_root: true
+
+# ============================== Processors ==============================
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+  - add_fields:
+      target: ""
+      fields:
+        host.name: victim-node
+
+# ================================== Logging ==================================
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat
+  keepfiles: 7
+  permissions: 0644
+
+# ============================== Modules Config ==============================
+filebeat.config.modules:
+  path: ${path.config}/modules.d/*.yml
+  reload.enabled: false
+
+# ================================== Outputs ==================================
+output.logstash:
+  hosts: ["192.168.56.10:5044"]

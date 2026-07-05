@@ -1,0 +1,17 @@
+
+server.port: 5601
+server.host: "0.0.0.0"
+
+elasticsearch.hosts: ["https://localhost:9200"]
+
+elasticsearch.username: "kibana_system"
+elasticsearch.password: <REDACTED>
+
+
+elasticsearch.ssl.certificateAuthorities: [ "/etc/kibana/certs/http_ca.crt" ]
+xpack.fleet.enabled: false
+# Encryption key untuk Alerting & Saved Objects
+xpack.encryptedSavedObjects.encryptionKey: "a]3kf9@2!mD5sL7pQz1xR8vN0wY4uT6e"
+
+map.tilemap.url: "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"
+map.tilemap.options.attribution: "Map data © OpenStreetMap contributors"
