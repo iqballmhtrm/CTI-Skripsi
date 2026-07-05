@@ -107,3 +107,21 @@ Sesuai RM1/Tujuan-1 (integrasi HIDS *Wazuh* + NIDS *Suricata*) dan Tujuan-2 (kor
 - Alert NIDS ditandai `sensor="NIDS"` (idempoten via importer). Panel **"Deteksi per Sensor (NIDS vs HIDS)"** memakai index-pattern gabungan `cti-research-alerts-iqbal,cti-hids-iqbal`.
 - **Nilai riset:** menegaskan **heterogenitas data teratasi** (satu dashboard, dua sumber) dan **korelasi lintas-sensor** — serangan tunggal tampak dari sudut jaringan *dan* host, memperkuat keyakinan analis (mengurangi *false confidence* deteksi sepihak).
 - Semua angka = **hitung nyata** dari log Wazuh/Suricata; tak ada penyisipan. Arsitektur memakai **index + importer terpisah** (tanpa mengubah pipeline produksi) demi stabilitas.
+
+## 8. Mode "IP Bergilir" — Skenario Banyak Penyerang (opsional, lebih realistis)
+
+Selain metode **satu-penyerang + reset-terungkap** (Bagian 3), tersedia mode **IP-bergilir**: **tiap serangan datang dari alamat IP sumber yang berbeda** (192.168.56.111–230), sehingga menyerupai **banyak penyerang** (mis. botnet).
+
+**Cara teknis (tanpa mengubah tool serangan):**
+- Tiap serangan dijalankan di dalam **`ip netns` (network namespace)** dengan antarmuka **`ipvlan` mode L2** (`protocols/atk-ns.sh` di Kali). ipvlan memakai **MAC induk yang sama** sehingga lolos filter jaringan host-only VirtualBox — nmap/hydra/nikto **asli** berjalan di dalam namespace memakai IP unik itu sebagai sumber.
+- Pengukur `protocols/ukur-bergilir.sh` (di SOC) memberi IP bergilir, mencatat T0, meluncurkan serangan, lalu **query T1/T2 yang difilter per IP unik** (`src_ip=IP` untuk deteksi, `data.srcip=IP` untuk blokir). `protocols/kumpul-bergilir.sh` menjalankan N/skenario + impor otomatis.
+
+**Keunggulan ilmiah dibanding auto-unblock:**
+- **Blokir Wazuh tetap BERMAKNA** — tiap IP diblokir **independen**; MTTR terukur nyata **tanpa** membatalkan blokir. (Auto-unblock membatalkan respons → MTTR jadi tak sahih; mode ini menghindarinya.)
+- **Tanpa reset/unblock antar-serangan** — karena serangan berikutnya memakai IP baru yang belum diblokir.
+- **Threat Actor menampilkan banyak IP** → visual lebih kaya & realistis.
+- Korelasi blokir↔deteksi menjadi **bersih** (dipasangkan lewat IP unik), membuka jalan MTTR-otomatis yang sahih.
+
+**Bukti uji (batch validasi 6 serangan, 6 IP .111–.116):** tiap IP terdeteksi & (untuk hydra/nikto) diblokir sendiri-sendiri; MTTD/MTTR terukur per-IP; Threat Actor menampilkan 6 penyerang berbeda.
+
+> **Catatan lingkup:** mode ini mengubah skenario menjadi **banyak penyerang** — bila dipakai untuk skripsi, Batasan Bab 1 perlu menyebutkannya. Untuk skenario **satu-penyerang terkendali** (Batasan saat ini), metode reset-terungkap (Bagian 3) sudah sah. IP-bergilir adalah **peningkatan realisme opsional**.
