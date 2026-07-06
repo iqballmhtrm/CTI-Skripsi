@@ -20,7 +20,7 @@
 - **Pipeline real-time TERVERIFIKASI**: nmap/hydra/nikto → `cti-research-alerts-iqbal` bertambah real-time. Bug diperbaiki: `signature_id` jadi array (double-parse Filebeat+Logstash) → normalisasi ruby array→scalar di `soc-pipeline.conf`.
 - **SOAR webhook** dibatasi ke alert research (cegah pipeline stall 114s).
 - **Telegram**: filter hanya serangan berdampak (`<group>authentication_failures,...`), laporan non-teknis bahasa awam + WIB. Script redacted di `04-Wazuh/custom-telegram.py`.
-- **Password ES di-rotate**: lama `lflqgBlyn...` MATI; baru `97f78a11a56d816749a5cadf90fd0f8e` (di memory `soc-credentials`, keystore Logstash `elastic_pass`). Kibana pakai `kibana_system` (tak terpengaruh).
+- **Password ES di-rotate**: lama `<OLD_PASS_REDACTED>...` MATI; baru `<ES_PASS_REDACTED>` (di memory `soc-credentials`, keystore Logstash `elastic_pass`). Kibana pakai `kibana_system` (tak terpengaruh).
 - **Repo difinalisasi**: `.gitignore` (VM 64GB excluded), README root + CTI-Skripsi, cleanup 22 file. Commit s/d **Sprint 13 (4a69129)**, pushed ke GitHub `iqballmhtrm/CTI-SKRIPSI`.
 
 ---
@@ -66,8 +66,8 @@
 ---
 
 ## 4. Kredensial (lihat memory `soc-credentials`)
-- SSH SOC: `iqbal@192.168.56.10` / `123123` (sudo sama)
-- ES `elastic`: `97f78a11a56d816749a5cadf90fd0f8e` (BARU, pasca-rotasi)
+- SSH SOC: `iqbal@192.168.56.10` / `<SUDO_REDACTED>` (sudo sama)
+- ES `elastic`: `<ES_PASS_REDACTED>` (BARU, pasca-rotasi)
 - ATTACKER Kali: `kali/kali`, IP `.110`
 - Dashboard baru: `cti-dashboard-final-v2` | Dashboard lama rusak: `dashboard-final-cti`
 
