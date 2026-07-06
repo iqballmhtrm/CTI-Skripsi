@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="900" height="1000" fill="#0b1020"/>
+  <text x="450" y="40" text-anchor="middle" fill="#ffffff" font-size="23" font-weight="700">Alur Data Penting — dari Serangan hingga Tampil</text>
+  <text x="450" y="65" text-anchor="middle" fill="#9fb3c8" font-size="13">Satu serangan mengalir: deteksi 2 sensor → pipeline → simpan → respons → dashboard</text>
+
+  <!-- 1 T0 -->
+  <rect x="70" y="92" width="480" height="58" rx="10" fill="#3a1414" stroke="#ef4444" stroke-width="2"/>
+  <text x="90" y="118" fill="#fecaca" font-size="15" font-weight="700">① T0 — Serangan diluncurkan (Kali .110)</text>
+  <text x="90" y="140" fill="#ffe4e6" font-size="12.5">nmap / hydra / nikto ke Victim .106 — waktu peluncuran = T0</text>
+
+  <line x1="310" y1="150" x2="310" y2="184" stroke="#64748b" stroke-width="2.5" marker-end="url(#a)"/>
+
+  <!-- 2 T1 detect (2 sensors) -->
+  <rect x="70" y="186" width="235" height="84" rx="10" fill="#0f2440" stroke="#3b82f6" stroke-width="2"/>
+  <text x="88" y="210" fill="#bfdbfe" font-size="14" font-weight="700">② T1 — NIDS</text>
+  <text x="88" y="231" fill="#e0f2fe" font-size="12">Suricata (jaringan)</text>
+  <text x="88" y="250" fill="#e0f2fe" font-size="12">→ eve.json (alert)</text>
+  <rect x="315" y="186" width="235" height="84" rx="10" fill="#0f2440" stroke="#3b82f6" stroke-width="2"/>
+  <text x="333" y="210" fill="#bfdbfe" font-size="14" font-weight="700">② T1 — HIDS</text>
+  <text x="333" y="231" fill="#e0f2fe" font-size="12">Wazuh agent (host)</text>
+  <text x="333" y="250" fill="#e0f2fe" font-size="12">→ auth.log (gagal login)</text>
+
+  <line x1="310" y1="270" x2="310" y2="304" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#ab)"/>
+  <text x="318" y="292" fill="#93c5fd" font-size="11">satu serangan, dua sudut pandang</text>
+
+  <!-- 3 Filebeat -->
+  <rect x="70" y="306" width="480" height="48" rx="10" fill="#0f2440" stroke="#60a5fa" stroke-width="2"/>
+  <text x="90" y="335" fill="#dbeafe" font-size="13">③ Filebeat (Victim) → kirim eve.json + auth.log ke Logstash SOC :5044</text>
+
+  <line x1="310" y1="354" x2="310" y2="388" stroke="#a855f7" stroke-width="2.5" marker-end="url(#ap)"/>
+
+  <!-- 4 Logstash -->
+  <rect x="70" y="390" width="480" height="72" rx="10" fill="#241247" stroke="#a855f7" stroke-width="2"/>
+  <text x="90" y="415" fill="#e9d5ff" font-size="14" font-weight="700">④ Logstash — mengolah &amp; memilah</text>
+  <text x="90" y="437" fill="#f3e8ff" font-size="12.5">pengayaan MITRE · isi source.ip · tandai skenario riset (is_research)</text>
+  <text x="90" y="455" fill="#f3e8ff" font-size="12.5">lalu kirim ke DUA rak penyimpanan ↓</text>
+
+  <line x1="310" y1="462" x2="310" y2="496" stroke="#a855f7" stroke-width="2.5" marker-end="url(#ap)"/>
+
+  <!-- 5 ES two racks -->
+  <rect x="70" y="498" width="235" height="80" rx="10" fill="#0e2a1a" stroke="#22c55e" stroke-width="2"/>
+  <text x="88" y="522" fill="#bbf7d0" font-size="13" font-weight="700">⑤ cti-logs-*</text>
+  <text x="88" y="543" fill="#dcfce7" font-size="12">SEMUA log mentah</text>
+  <text x="88" y="562" fill="#dcfce7" font-size="12">(ILM hapus 3 hari)</text>
+  <rect x="315" y="498" width="235" height="80" rx="10" fill="#0e2a1a" stroke="#22c55e" stroke-width="2"/>
+  <text x="333" y="522" fill="#bbf7d0" font-size="13" font-weight="700">⑤ cti-research-alerts</text>
+  <text x="333" y="543" fill="#dcfce7" font-size="12">alert 3 skenario (durabel)</text>
+  <text x="333" y="562" fill="#dcfce7" font-size="12">→ sumber panel operasional</text>
+
+  <line x1="180" y1="578" x2="180" y2="612" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#ao)"/>
+  <line x1="430" y1="578" x2="430" y2="612" stroke="#22c55e" stroke-width="2.5" marker-end="url(#ag)"/>
+
+  <!-- 6 T2 block -->
+  <rect x="70" y="614" width="235" height="72" rx="10" fill="#3a2410" stroke="#f97316" stroke-width="2"/>
+  <text x="88" y="638" fill="#fed7aa" font-size="13" font-weight="700">⑥ T2 — Respons</text>
+  <text x="88" y="659" fill="#ffedd5" font-size="12">Wazuh active-response</text>
+  <text x="88" y="678" fill="#ffedd5" font-size="12">blokir IP (firewall-drop)</text>
+  <!-- 7 Kibana -->
+  <rect x="315" y="614" width="235" height="72" rx="10" fill="#0e2a1a" stroke="#22c55e" stroke-width="2"/>
+  <text x="333" y="638" fill="#bbf7d0" font-size="13" font-weight="700">⑦ Kibana Dashboard</text>
+  <text x="333" y="659" fill="#dcfce7" font-size="12">tampil real-time + Telegram</text>
+  <text x="333" y="678" fill="#dcfce7" font-size="12">cerdas (dedup + prioritas)</text>
+
+  <text x="188" y="712" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="600">MTTD = T1−T0 · MTTR = T2−T1</text>
+
+  <!-- RIGHT PANEL: 3 aliran -->
+  <rect x="585" y="92" width="290" height="594" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="600" y="120" fill="#e2e8f0" font-size="15" font-weight="700">3 Aliran ke Dashboard</text>
+
+  <rect x="600" y="136" width="260" height="150" rx="9" fill="#0e2a1a" stroke="#22c55e" stroke-width="1.6"/>
+  <text x="614" y="160" fill="#bbf7d0" font-size="13" font-weight="700">A · Operasional NIDS</text>
+  <text x="614" y="182" fill="#dcfce7" font-size="12">Total Alert · Timeline ·</text>
+  <text x="614" y="200" fill="#dcfce7" font-size="12">Threat Actor · MITRE</text>
+  <text x="614" y="224" fill="#86efac" font-size="12" font-weight="700">✓ OTOMATIS real-time</text>
+  <text x="614" y="244" fill="#94a3b8" font-size="11">sumber: cti-research-alerts</text>
+  <text x="614" y="268" fill="#94a3b8" font-size="11">(pipeline langsung)</text>
+
+  <rect x="600" y="298" width="260" height="150" rx="9" fill="#3a2410" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="614" y="322" fill="#fed7aa" font-size="13" font-weight="700">B · Pengukuran Kinerja</text>
+  <text x="614" y="344" fill="#ffedd5" font-size="12">MTTD · MTTR · Bobot ·</text>
+  <text x="614" y="362" fill="#ffedd5" font-size="12">Insiden Perlu Ditindak</text>
+  <text x="614" y="386" fill="#fbbf24" font-size="12" font-weight="700">⚙ via ukur-serangan +</text>
+  <text x="614" y="404" fill="#fbbf24" font-size="12" font-weight="700">   ukur-import (butuh T0)</text>
+  <text x="614" y="428" fill="#94a3b8" font-size="11">sumber: cti-mttd-mttr</text>
+
+  <rect x="600" y="460" width="260" height="150" rx="9" fill="#0f2440" stroke="#3b82f6" stroke-width="1.6"/>
+  <text x="614" y="484" fill="#bfdbfe" font-size="13" font-weight="700">C · Deteksi HIDS</text>
+  <text x="614" y="506" fill="#e0f2fe" font-size="12">Deteksi per Sensor ·</text>
+  <text x="614" y="524" fill="#e0f2fe" font-size="12">Deteksi Host (SSH brute)</text>
+  <text x="614" y="548" fill="#93c5fd" font-size="12" font-weight="700">⚙ via hids-import</text>
+  <text x="614" y="572" fill="#94a3b8" font-size="11">sumber: cti-hids</text>
+  <text x="614" y="592" fill="#94a3b8" font-size="11">(Wazuh auth.log)</text>
+
+  <text x="730" y="646" text-anchor="middle" fill="#cbd5e1" font-size="11">Panel NIDS instan; MTTD/MTTR</text>
+  <text x="730" y="664" text-anchor="middle" fill="#cbd5e1" font-size="11">&amp; HIDS via impor (real-time 12s</text>
+  <text x="730" y="682" text-anchor="middle" fill="#cbd5e1" font-size="11">saat batch berjalan)</text>
+
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/></marker>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#3b82f6"/></marker>
+    <marker id="ap" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#a855f7"/></marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#22c55e"/></marker>
+    <marker id="ao" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b"/></marker>
+  </defs>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1060" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="900" height="1060" fill="#0b1020"/>
+  <text x="450" y="42" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="700">Topologi Sistem CTI berbasis ELK Stack</text>
+  <text x="450" y="68" text-anchor="middle" fill="#9fb3c8" font-size="14">Lab Laboratorium Terkontrol — VirtualBox Host-Only 192.168.56.0/24 (terisolasi dari internet)</text>
+
+  <!-- network boundary -->
+  <rect x="120" y="92" width="660" height="838" rx="14" fill="none" stroke="#3b5a8a" stroke-width="1.5" stroke-dasharray="9 7"/>
+  <text x="140" y="112" fill="#6c8ebf" font-size="12" font-style="italic">Jaringan Host-Only 192.168.56.0/24</text>
+
+  <!-- ATTACKER -->
+  <rect x="230" y="128" width="440" height="150" rx="12" fill="#3a1414" stroke="#ef4444" stroke-width="2"/>
+  <text x="252" y="158" fill="#fecaca" font-size="17" font-weight="700">🗡️  ATTACKER — Kali Linux</text>
+  <text x="640" y="158" text-anchor="end" fill="#fca5a5" font-size="13" font-family="monospace">192.168.56.110</text>
+  <text x="252" y="184" fill="#ffe4e6" font-size="13">• nmap — port scan (MITRE T1046)</text>
+  <text x="252" y="206" fill="#ffe4e6" font-size="13">• hydra — SSH brute force (T1110.001)</text>
+  <text x="252" y="228" fill="#ffe4e6" font-size="13">• nikto — web scan (T1595.002)</text>
+  <text x="252" y="250" fill="#ffe4e6" font-size="13">• atk-ns.sh — serangan IP-bergilir (ipvlan namespace)</text>
+  <text x="252" y="270" fill="#fca5a5" font-size="12" font-style="italic">Serangan terkendali (bukan ancaman internet)</text>
+
+  <!-- arrow A->V -->
+  <line x1="450" y1="278" x2="450" y2="320" stroke="#ef4444" stroke-width="2.5" marker-end="url(#ar)"/>
+  <rect x="360" y="288" width="180" height="22" rx="6" fill="#0b1020"/>
+  <text x="450" y="304" text-anchor="middle" fill="#fca5a5" font-size="12">serangan (nmap/hydra/nikto)</text>
+
+  <!-- VICTIM -->
+  <rect x="230" y="322" width="440" height="170" rx="12" fill="#0f2440" stroke="#3b82f6" stroke-width="2"/>
+  <text x="252" y="352" fill="#bfdbfe" font-size="17" font-weight="700">🎯  VICTIM — Ubuntu Server</text>
+  <text x="640" y="352" text-anchor="end" fill="#93c5fd" font-size="13" font-family="monospace">192.168.56.106</text>
+  <text x="252" y="378" fill="#e0f2fe" font-size="13">• Suricata — NIDS (sensor jaringan) → eve.json</text>
+  <text x="252" y="400" fill="#e0f2fe" font-size="13">• Wazuh agent — HIDS (sensor host) → auth.log</text>
+  <text x="252" y="422" fill="#e0f2fe" font-size="13">• Filebeat — pengirim log</text>
+  <text x="252" y="444" fill="#e0f2fe" font-size="13">• Apache :80 · SSH :22 — layanan target</text>
+  <text x="252" y="466" fill="#e0f2fe" font-size="13">• custom.rules (aturan deteksi) · cti-unblock.sh</text>
+
+  <!-- arrow V->SOC -->
+  <line x1="450" y1="492" x2="450" y2="534" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#ab)"/>
+  <rect x="330" y="502" width="240" height="22" rx="6" fill="#0b1020"/>
+  <text x="450" y="518" text-anchor="middle" fill="#93c5fd" font-size="12">Filebeat → Logstash :5044 (log)</text>
+
+  <!-- SOC -->
+  <rect x="230" y="536" width="440" height="200" rx="12" fill="#0e2a1a" stroke="#22c55e" stroke-width="2"/>
+  <text x="252" y="566" fill="#bbf7d0" font-size="17" font-weight="700">🛡️  SOC — Ubuntu (ELK Stack)</text>
+  <text x="640" y="566" text-anchor="end" fill="#86efac" font-size="13" font-family="monospace">192.168.56.10</text>
+  <text x="252" y="592" fill="#dcfce7" font-size="13">• Elasticsearch · Logstash · Kibana</text>
+  <text x="252" y="614" fill="#dcfce7" font-size="13">• Wazuh manager (+ active-response: blokir IP)</text>
+  <text x="252" y="636" fill="#dcfce7" font-size="13">• SOAR Flask :5000 · pemetaan MITRE ATT&amp;CK</text>
+  <text x="252" y="658" fill="#dcfce7" font-size="13">• Notifikasi Telegram cerdas (dedup + prioritas)</text>
+  <text x="252" y="680" fill="#dcfce7" font-size="13">• Index: cti-research-alerts · cti-mttd-mttr · cti-hids</text>
+  <text x="252" y="708" fill="#dcfce7" font-size="13">• Dashboard Kibana 22 panel (NIDS + HIDS + MTTD/MTTR)</text>
+
+  <!-- arrow SOC->analyst -->
+  <line x1="450" y1="736" x2="450" y2="778" stroke="#22c55e" stroke-width="2.5" marker-end="url(#ag)"/>
+  <rect x="360" y="746" width="180" height="22" rx="6" fill="#0b1020"/>
+  <text x="450" y="762" text-anchor="middle" fill="#86efac" font-size="12">tampilkan dashboard (HTTP)</text>
+
+  <!-- ANALYST -->
+  <rect x="230" y="780" width="440" height="86" rx="12" fill="#3a2410" stroke="#f97316" stroke-width="2"/>
+  <text x="252" y="810" fill="#fed7aa" font-size="17" font-weight="700">👤  Analis Keamanan</text>
+  <text x="252" y="836" fill="#ffedd5" font-size="13">Browser → http://192.168.56.10:5601 (Dashboard Kibana)</text>
+  <text x="252" y="856" fill="#ffedd5" font-size="13">SOAR :5000 · Telegram (notifikasi prioritas 🔴/🟢)</text>
+
+  <!-- active-response feedback arrow (SOC -> VICTIM) on the right -->
+  <path d="M 670 636 H 720 V 407 H 670" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ao)"/>
+  <text x="726" y="524" fill="#fbbf24" font-size="11" transform="rotate(90 726 524)">active-response: perintah blokir IP (firewall-drop)</text>
+
+  <!-- metric footer -->
+  <text x="450" y="962" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="600">Alur waktu:  T0 serang  →  T1 deteksi sensor  →  T2 blokir</text>
+  <text x="450" y="986" text-anchor="middle" fill="#94a3b8" font-size="13">MTTD = T1 − T0  (kecepatan deteksi)   ·   MTTR = T2 − T1  (kecepatan respons)</text>
+
+  <defs>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ef4444"/></marker>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#3b82f6"/></marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#22c55e"/></marker>
+    <marker id="ao" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b"/></marker>
+  </defs>
+</svg>
