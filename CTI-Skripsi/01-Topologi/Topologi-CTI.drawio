@@ -1,0 +1,56 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Topologi Lab CTI (Aktual)" id="topo-cti-aktual">
+    <mxGraphModel dx="900" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="Topologi Penelitian CTI berbasis ELK Stack&#10;(Lab Laboratorium Terkontrol — VirtualBox Host-Only)" style="text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="120" y="20" width="610" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="netbox" value="" style="rounded=1;dashed=1;dashPattern=8 6;strokeColor=#6c8ebf;fillColor=none;verticalAlign=top;fontSize=12;fontColor=#3b5a8a;fontStyle=2;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="90" y="90" width="670" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="netlabel" value="Jaringan Host-Only VirtualBox — 192.168.56.0/24 (terisolasi, tanpa akses internet)" style="text;html=1;align=center;fontSize=12;fontStyle=2;fontColor=#3b5a8a;" vertex="1" parent="1">
+          <mxGeometry x="110" y="96" width="630" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="attacker" value="&lt;b&gt;🗡️ ATTACKER — Kali Linux&lt;/b&gt;&#10;192.168.56.110&#10;&#10;• nmap (port scan · T1046)&#10;• hydra (SSH brute · T1110.001)&#10;• nikto (web scan · T1595.002)&#10;• atk-ns.sh — serangan IP-bergilir (ipvlan)&#10;&lt;i&gt;Serangan terkendali (bukan internet)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="245" y="130" width="360" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="victim" value="&lt;b&gt;🎯 VICTIM — Ubuntu Server&lt;/b&gt;&#10;192.168.56.106&#10;&#10;• Suricata — NIDS (sensor jaringan) → eve.json&#10;• Wazuh agent — HIDS (sensor host) → auth.log&#10;• Filebeat — pengirim log&#10;• Apache :80 · SSH :22 — target serangan&#10;• cti-unblock.sh · aturan Suricata (custom.rules)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="245" y="320" width="360" height="140" as="geometry" />
+        </mxCell>
+
+        <mxCell id="soc" value="&lt;b&gt;🛡️ SOC — Ubuntu (ELK Stack)&lt;/b&gt;&#10;192.168.56.10&#10;&#10;• Elasticsearch · Logstash · Kibana&#10;• Wazuh manager (+ active-response: blokir IP)&#10;• SOAR Flask :5000 · MITRE mapping&#10;• Notifikasi Telegram cerdas (dedup + prioritas)&#10;• Index: cti-research-alerts · cti-mttd-mttr · cti-hids" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="245" y="520" width="360" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="analyst" value="&lt;b&gt;👤 Analis Keamanan&lt;/b&gt;&#10;Browser → http://192.168.56.10:5601 (Dashboard Kibana)&#10;SOAR → :5000 · Telegram (notif prioritas)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="245" y="720" width="360" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" value="serangan (nmap / hydra / nikto)" style="endArrow=classic;html=1;fontSize=11;strokeColor=#b85450;strokeWidth=2;" edge="1" parent="1" source="attacker" target="victim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="Filebeat → Logstash :5044 (eve.json + auth.log)" style="endArrow=classic;html=1;fontSize=11;strokeColor=#6c8ebf;strokeWidth=2;" edge="1" parent="1" source="victim" target="soc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="tampilkan dashboard (HTTP)" style="endArrow=classic;html=1;fontSize=11;strokeColor=#82b366;strokeWidth=2;" edge="1" parent="1" source="soc" target="analyst">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="active-response: perintah blokir IP (firewall-drop)" style="endArrow=classic;html=1;fontSize=11;dashed=1;strokeColor=#d79b00;strokeWidth=2;curved=1;" edge="1" parent="1" source="soc" target="victim">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="650" y="595" /><mxPoint x="650" y="390" /></Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="tflow" value="Alur waktu: T0 serang → T1 deteksi sensor → T2 blokir  |  MTTD = T1−T0 · MTTR = T2−T1" style="text;html=1;align=center;fontSize=11;fontStyle=2;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="110" y="835" width="630" height="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
