@@ -1,0 +1,103 @@
+#!/var/ossec/framework/python/bin/python3
+import sys, json, requests, time, fcntl, os
+from datetime import datetime, timedelta
+
+STATE = "/tmp/.wazuh_tg_dedup"      # ingatan anti-banjir
+LOCK  = "/tmp/.wazuh_tg_lock"
+WINDOW = 300                        # 1 notif per (IP+jenis) tiap 5 menit
+
+def dedup_should_send(key):
+    now = int(time.time()); send = True
+    lf = open(LOCK, "w")
+    try: os.chmod(LOCK, 0o666)
+    except Exception: pass
+    try:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        seen = {}
+        try:
+            with open(STATE) as f:
+                for ln in f:
+                    p = ln.rstrip("\n").split("\t")
+                    if len(p) == 2: seen[p[0]] = int(p[1])
+        except Exception: pass
+        if key in seen and now - seen[key] < WINDOW:
+            send = False
+        else:
+            seen[key] = now
+        seen = {k: v for k, v in seen.items() if now - v < WINDOW*6}
+        try:
+            with open(STATE, "w") as f:
+                for k, v in seen.items(): f.write(f"{k}\t{v}\n")
+        except Exception: pass
+    finally:
+        try: fcntl.flock(lf, fcntl.LOCK_UN)
+        except Exception: pass
+        lf.close()
+    return send
+
+def main(args):
+    alert_file = args[1]
+    hook_url = "https://api.telegram.org/bot<TOKEN_REDACTED>/sendMessage"
+    chat_id = "<CHAT_ID_REDACTED>"
+    with open(alert_file) as f:
+        alert = json.load(f)
+    rule = alert.get("rule", {})
+    rule_desc = rule.get("description", "Aktivitas mencurigakan")
+    severity = int(rule.get("level", 0))
+    groups = [g.lower() for g in rule.get("groups", [])]
+    timestamp = alert.get("timestamp", "")
+    src_ip = alert.get("data", {}).get("srcip", "Tidak diketahui")
+    agent_name = alert.get("agent", {}).get("name", "server")
+    desc_l = rule_desc.lower()
+
+    # --- jenis serangan (bahasa awam) ---
+    if any(g in groups for g in ("authentication_failures","authentication_failed")) or "brute force" in desc_l:
+        jenis = "Upaya Pembobolan Kata Sandi"; penjelasan = "Ada pihak mencoba menebak kata sandi secara paksa & berulang."
+    elif "sql_injection" in groups or "sql injection" in desc_l:
+        jenis = "Upaya Pencurian Data (SQL)"; penjelasan = "Ada pihak mencoba mencuri data lewat celah database."
+    elif "web_attack" in groups or "web" in desc_l:
+        jenis = "Upaya Serangan Situs Web"; penjelasan = "Ada pihak mencoba menyerang/menyapu celah situs web server."
+    elif "command_injection" in groups:
+        jenis = "Upaya Penyusupan Perintah"; penjelasan = "Ada pihak mencoba menjalankan perintah berbahaya di server."
+    elif "privilege_escalation" in groups:
+        jenis = "Upaya Ambil Alih Hak Akses"; penjelasan = "Ada pihak mencoba mendapat hak admin secara ilegal."
+    else:
+        jenis = "Aktivitas Pemindaian/Serangan"; penjelasan = "Terdeteksi aktivitas mencurigakan (mis. pemindaian) yang perlu dinilai."
+
+    # --- LABEL PRIORITAS: 🟢 sudah ditangani vs 🔴 perlu ditindak ---
+    auto_blocked = any(g in groups for g in ("authentication_failures","authentication_failed","web_attack","sql_injection","command_injection","privilege_escalation")) or "brute force" in desc_l
+    if auto_blocked:
+        label = "\U0001F7E2 *SUDAH DITANGANI*"
+        tindakan = "✅ *Tindakan Sistem:*\nAlamat penyerang *otomatis diblokir*. Cukup dipantau."
+    else:
+        label = "\U0001F534 *PERLU DITINDAK*"
+        tindakan = "\U0001F534 *Perlu Tindakan Analis:*\nTerdeteksi namun *belum dimitigasi otomatis*. Mohon dinilai & ditindak."
+
+    # --- DEDUP: 1 notif per (IP + jenis) per 5 menit ---
+    if not dedup_should_send(f"{src_ip}|{jenis}"):
+        print(f"telegram: LEWATI-dedup {src_ip}|{jenis}", file=sys.stderr)
+        return
+    print(f"telegram: KIRIM {src_ip}|{jenis} [{'blocked' if auto_blocked else 'perlu-tindak'}]", file=sys.stderr)
+
+    # --- waktu WIB ---
+    waktu_str = timestamp
+    try:
+        dt = datetime.strptime(timestamp.replace("Z","+0000")[:19], "%Y-%m-%dT%H:%M:%S") + timedelta(hours=7)
+        bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"]
+        waktu_str = f"{dt.day:02d} {bulan[dt.month-1]} {dt.year}, {dt.hour:02d}:{dt.minute:02d} WIB"
+    except Exception: pass
+
+    m  = f"{label}\n"
+    m += "\U0001F6A8 *PERINGATAN KEAMANAN*\n────────────────────\n\n"
+    m += f"*{jenis}*\n\n"
+    m += f"\U0001F4CD Asal Serangan  : `{src_ip}`\n"
+    m += f"\U0001F3AF Server Sasaran : `{agent_name}`\n"
+    m += f"\U0001F550 Waktu          : {waktu_str}\n\n"
+    m += f"\U0001F4AC *Penjelasan:*\n{penjelasan}\n\n"
+    m += tindakan
+    payload = {"chat_id": chat_id, "text": m, "parse_mode": "Markdown"}
+    try: requests.post(hook_url, json=payload, timeout=10)
+    except Exception: pass
+
+if __name__ == "__main__":
+    main(sys.argv)
