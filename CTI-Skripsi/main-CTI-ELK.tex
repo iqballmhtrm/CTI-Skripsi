@@ -1,0 +1,409 @@
+%% IEEE Conference paper — Cyber Threat Intelligence ELK Stack Dashboard
+%% GANTI SELURUH ISI main.tex di Overleaf dengan berkas ini, lalu Recompile.
+%% Unggah ke project Overleaf: cti-arsitektur.png, cti-dashboard.png, cti-hasil.png, main.bib
+%% (main.bib sudah berisi referensi Anda; IEEEtran.bst sudah ada di project.)
+
+\documentclass[a4paper,conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{listings}
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{frame=tb, language=bash, aboveskip=3mm, belowskip=3mm,
+  showstringspaces=false, columns=flexible, basicstyle={\footnotesize\ttfamily},
+  numbers=none, keywordstyle=\color{blue}, commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve}, breaklines=true, breakatwhitespace=true, tabsize=2}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Contextual Visualization of Hybrid NIDS/HIDS Cyber Log Data on the ELK
+Stack for Operational Cyber Threat Intelligence Decision Support}
+
+\author{
+\IEEEauthorblockN{Yuri Ariyanto}
+\IEEEauthorblockA{\textit{Dept. of Information Technology} \\
+\textit{Politeknik Negeri Malang}\\
+Malang, Indonesia \\
+yuri@polinema.ac.id}
+\and
+\IEEEauthorblockN{Yan Watequlis Syaifudin}
+\IEEEauthorblockA{\textit{Dept. of Information Technology} \\
+\textit{Politeknik Negeri Malang}\\
+Malang, Indonesia \\
+qulis@polinema.ac.id}
+\and
+\IEEEauthorblockN{Muhammad Iqbal Muhtaram}
+\IEEEauthorblockA{\textit{Dept. of Information Technology} \\
+\textit{Politeknik Negeri Malang}\\
+Malang, Indonesia \\
+muhammadiqbalmuhtaram@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+The high volume and unstructured nature of security logs make it difficult for
+Security Operations Center (SOC) analysts to reach fast and accurate operational
+decisions, a problem widely known as alert fatigue. This paper presents an
+optimized visualization approach for cyber log and alert data on the Elastic
+(ELK) Stack to support operational Cyber Threat Intelligence (CTI) decision
+making. The proposed system integrates a hybrid detection scheme---a
+network-based intrusion detection system (Suricata, NIDS) and a host-based
+intrusion detection system (Wazuh, HIDS)---with a Logstash enrichment pipeline
+that maps every alert to the MITRE ATT\&CK framework, classifies its indicator
+using the Pyramid of Pain, and computes a priority weight per source. The
+enriched events are indexed in Elasticsearch and presented through a contextual
+Kibana dashboard designed for zero-query visibility. System performance was
+evaluated through 90 controlled attack iterations (30 each for Nmap port
+scanning, Hydra SSH brute force, and Nikto web scanning) using a rotating
+source-IP mechanism to obtain valid response-time measurements. The results
+show a Detection Rate of 100\% (90/90), a mean time-to-detect (MTTD) below one
+second per scenario (0.70--0.93~s), and an automated mean time-to-respond (MTTR)
+of 8.73~s for brute force and 1.63~s for web scanning via Wazuh active response.
+By condensing thousands of raw events into a small set of prioritized,
+human-readable incidents, the dashboard demonstrates quantitatively that
+optimized visualization supports faster operational decision making without
+degrading detection accuracy.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Security Operations Center, ELK Stack, Cyber Threat Intelligence, MITRE ATT\&CK,
+intrusion detection, log visualization, MTTD, MTTR, alert fatigue.
+\end{IEEEkeywords}
+
+\begin{abstract}
+\textit{(Abstrak)} Volume log keamanan yang besar dan tidak terstruktur
+menyulitkan analis Security Operations Center (SOC) mengambil keputusan
+operasional secara cepat dan tepat---masalah yang dikenal sebagai \textit{alert
+fatigue}. Makalah ini memaparkan pendekatan optimisasi visualisasi data log dan
+alert siber pada Elastic (ELK) Stack untuk mendukung pengambilan keputusan
+operasional Cyber Threat Intelligence (CTI). Sistem mengintegrasikan skema
+deteksi hibrida---NIDS (Suricata) dan HIDS (Wazuh)---dengan pipeline pengayaan
+Logstash yang memetakan setiap alert ke kerangka MITRE ATT\&CK, mengklasifikasikan
+indikatornya dengan Pyramid of Pain, dan menghitung bobot prioritas per sumber.
+Kinerja sistem diuji melalui 90 iterasi serangan terkendali (masing-masing 30
+untuk Nmap, Hydra, dan Nikto) dengan mekanisme IP sumber bergilir agar
+pengukuran waktu respons valid. Hasilnya menunjukkan Detection Rate 100\%
+(90/90), MTTD di bawah satu detik per skenario (0,70--0,93~s), serta MTTR
+otomatis 8,73~s untuk brute force dan 1,63~s untuk web scanning melalui Wazuh
+active response.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+Modern organizations generate enormous volumes of security telemetry from
+firewalls, intrusion detection systems, and host agents. Within a Security
+Operations Center (SOC), analysts must interpret this data quickly to separate
+genuine threats from noise and to initiate an appropriate response. However, the
+sheer scale of the data, combined with the ``black-and-white'' nature of most
+detection outputs---an alert either fires or it does not---creates \emph{alert
+fatigue}, increasing the cognitive load and the time required to triage each
+incident \cite{happa2021assessing}.
+
+The Elastic (ELK) Stack, comprising Elasticsearch, Logstash, and Kibana, is
+widely adopted for centralized log management and has proven effective for
+visualizing large security datasets \cite{poat2023flexible,bavaskar2019survey}.
+Nevertheless, existing deployments generally present raw or purely technical data
+without sufficient tactical context, leaving the burden of correlation and
+prioritization to the analyst. As a result, the transformation of high-volume
+logs into a small number of \emph{actionable} decisions remains largely manual.
+
+This paper addresses that gap by optimizing the visualization of cyber log and
+alert data on the ELK Stack specifically to support operational CTI decision
+making. Rather than adding yet another detection engine, the work focuses on the
+\emph{contextualization} and \emph{prioritization} layer between detection and
+the analyst. The main contributions of this study are:
+\begin{itemize}
+  \item a hybrid NIDS/HIDS detection architecture whose events are enriched with
+  the MITRE ATT\&CK framework, the Pyramid of Pain, and a per-source priority
+  score;
+  \item a contextual ``single pane of glass'' dashboard that transforms raw logs
+  into prioritized, human-readable incidents with automated response; and
+  \item a quantitative evaluation of Detection Rate, MTTD, and MTTR under a
+  controlled three-scenario attack workload using a rotating source-IP
+  methodology.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+The ELK Stack has been established as a flexible platform for log management and
+visualization across many domains. Poat \textit{et al.} demonstrated its
+flexibility for visualizing data produced by third-party intrusion-prevention
+tools \cite{poat2023flexible}, while Kutsa applied it to infrastructure
+monitoring and alerting \cite{kutsa2024innovative}, and Yerram and Koneru
+validated its scalability for centralized logging and observability on cloud
+platforms \cite{yerram2025kibana,koneru2025centralized}. In the Indonesian
+context, Karmila and Saptono implemented ELK-based web-server log visualization
+for an academic information system \cite{karmila2024implementasi}, and Sholihah
+\textit{et al.} built an ELK-based event-management server for centralized SSH
+log analysis \cite{sholihah2020log}. These works confirm the platform's technical
+capability but treat visualization primarily as a monitoring aid rather than a
+decision-support instrument.
+
+A second line of research applies the ELK Stack to security monitoring and
+threat intelligence. Adnyana \textit{et al.} and Kosheliuk \textit{et al.} built
+honeypot-based attack-monitoring dashboards
+\cite{adnyana2024data,kosheliuk2024implementing}, and Alfarisy \textit{et al.}
+combined a hybrid IDS with a firewall and the ELK Stack for network security
+analysis, showing that log visualization supports monitoring but without an
+explicit threat-intelligence layer \cite{alfarisy2025network}. Zain \textit{et
+al.} paired Suricata with ELK log management to detect web-mining activity
+\cite{zain2023implementasi}, and Noswantoro \textit{et al.} integrated Wazuh
+(HIDS), Suricata (NIDS), and the ELK Stack to detect privilege escalation,
+reporting automated blocking within 1--2~seconds \cite{noswantoro2025implementasi}.
+Saeed \textit{et al.} systematically reviewed CTI for organizational cyber
+resilience and highlighted the need to convert raw telemetry into contextual,
+actionable intelligence \cite{saeed2023systematic}.
+
+A third body of work explores intelligent and analyst-oriented analysis. Log
+anomaly detection using fine-tuned language models \cite{almodovar2024logfit},
+ensemble-based user-behaviour anomaly detection \cite{folino2023ensemble},
+real-time anomaly detection for service reliability \cite{esan2024enhancing},
+and AI-driven log correlation for forensics \cite{felix2025enhancing} improve
+detection accuracy but stop short of operational visualization. From the human
+perspective, Happa \textit{et al.} assessed a decision-support tool for SOC
+analysts and emphasized that analysts frequently suffer from information overload
+\cite{happa2021assessing}. Conceptual frameworks such as MITRE ATT\&CK
+\cite{mitre_attack}, the Pyramid of Pain \cite{bianco2013pyramid}, and Endsley's
+situational-awareness model \cite{endsley1995toward} provide the basis for
+turning detection outputs into tactical knowledge.
+
+\textit{Research gap.} Prior studies either visualize security logs without
+tactical context or perform hybrid detection and anomaly analysis without
+prioritized, decision-oriented visualization. Few works integrate MITRE ATT\&CK
+enrichment, Pyramid-of-Pain classification, and priority scoring \emph{directly}
+into the visualization pipeline, and fewer still quantify both detection and
+automated response latency. This study positions itself in that gap by combining
+structured CTI enrichment with a contextual dashboard and by measuring Detection
+Rate, MTTD, and MTTR under the incident-handling metrics of NIST~SP~800-61
+\cite{nist80061}.
+
+\section{System Architecture and Method}
+\subsection{System Architecture}
+The system was implemented on an isolated, host-only laboratory of three virtual
+machines organized into three zones (Fig.~\ref{fig:arch}): an \emph{attacker
+node} (Kali Linux) that launches the controlled attacks; a \emph{victim node}
+that runs the monitored services (SSH, web) and the HIDS agent; and a
+\emph{monitoring node} (SOC server) that hosts the ELK Stack and the Wazuh
+manager. This topology enables repeatable, controlled experiments while isolating
+the exploitation traffic from any production network.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{cti-arsitektur.png}
+\caption{Three-zone laboratory architecture and the hybrid NIDS/HIDS enrichment
+pipeline: attacks from the attacker node are observed by Suricata (network) and
+Wazuh (host), enriched by Logstash (MITRE, Pyramid of Pain, priority score),
+indexed in Elasticsearch, and visualized in Kibana.}
+\label{fig:arch}
+\end{figure}
+
+Detection combines two complementary sensors. \textbf{Suricata} acts as a
+network-based IDS (NIDS), performing deep packet inspection on the victim
+interface using custom signatures tuned for the evaluated scenarios.
+\textbf{Wazuh} acts as a host-based IDS (HIDS), monitoring the victim
+authentication log and triggering an \emph{active response} that inserts a
+firewall-drop rule against the offending source address. Table~\ref{tab:rules}
+lists the three custom Suricata rules and their MITRE ATT\&CK mapping.
+
+\begin{table}[t]
+\caption{Custom Suricata rules and MITRE ATT\&CK mapping.}
+\label{tab:rules}
+\centering
+\begin{tabular}{clcl}
+\toprule
+\textbf{SID} & \textbf{Scenario} & \textbf{Technique} & \textbf{Detection logic}\\
+\midrule
+1000010 & Nmap port scan   & T1046     & $\geq$50 SYN / 5\,s from one IP\\
+1000020 & Hydra SSH brute  & T1110.001 & $\geq$5 SSH attempts / 60\,s\\
+1000030 & Nikto web scan   & T1595.002 & $\geq$20 web requests / 10\,s\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Enrichment Pipeline and Visualization}
+Raw events are shipped to the SOC by Filebeat and processed by a Logstash
+pipeline that: (i) maps each alert signature to its MITRE ATT\&CK technique and
+tactic \cite{mitre_attack}; (ii) classifies the associated indicator according to
+the Pyramid of Pain \cite{bianco2013pyramid}; and (iii) assigns a priority weight
+to each incident (10 for actively blocked attacks, 5 for detected
+reconnaissance). The enriched events are indexed in Elasticsearch and presented
+in a Kibana dashboard designed around the principle of \emph{zero-query
+visibility}, grounded in Endsley's situational-awareness model
+\cite{endsley1995toward}: the analyst obtains the ``who, when, and what'' of an
+intrusion without issuing manual search queries.
+
+\subsection{Performance Metrics}
+Effectiveness is measured with three quantitative parameters derived from
+NIST~SP~800-61 \cite{nist80061}. The \emph{Detection Rate} is the ratio of
+detected attacks to launched attacks. The \emph{Mean Time To Detect} (MTTD) and
+\emph{Mean Time To Respond} (MTTR) are defined from three timestamps: the attack
+launch time $T_0$, the first sensor alert $T_1$, and the automated mitigation
+$T_2$:
+\begin{equation}
+\text{MTTD} = T_1 - T_0, \qquad \text{MTTR} = T_2 - T_1 .
+\end{equation}
+To avoid a \emph{block-bleed} artifact---in which the firewall drop from one
+iteration blocks the connection of the next iteration launched from the same
+address---each attack originates from a unique rotating source IP. The
+alert-aggregation effectiveness is captured by the aggregation ratio:
+\begin{equation}
+\text{Aggregation Ratio} = \left(1 - \frac{\text{visual alerts}}{\text{raw log events}}\right)\times 100\% .
+\end{equation}
+The workload comprises 90 iterations (30 per scenario).
+
+\section{System Implementation}
+\subsection{Implementation Environment}
+The monitoring node runs the ELK Stack version 8.19 and the Wazuh manager, while
+the victim node runs Suricata~8.0. Time synchronization across the virtual
+machines is enforced with Chrony to guarantee the validity of the latency
+measurements. Table~\ref{tab:env} summarizes the implementation environment.
+Listing~\ref{lst:rule} shows a representative custom rule.
+
+\begin{table}[t]
+\caption{Implementation environment.}
+\label{tab:env}
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Component} & \textbf{Technology}\\
+\midrule
+Log storage \& search & Elasticsearch 8.19 \\
+Enrichment pipeline   & Logstash 8.19 \\
+Visualization         & Kibana 8.19 \\
+NIDS sensor           & Suricata 8.0 (custom rules) \\
+HIDS + active response& Wazuh 4.x agent/manager \\
+Log shipping          & Filebeat \\
+Time synchronization  & Chrony (NTP offset $<$ 50\,ms) \\
+Attacker toolkit      & Kali Linux (Nmap, Hydra, Nikto) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lstlisting}[caption={Custom Suricata rule for Nmap SYN scan (SID 1000010).},label={lst:rule}]
+alert tcp any any -> $HOME_NET any (msg:"[CTI]
+Nmap SYN Stealth Scan Detected"; flags:S;
+threshold: type both, track by_src, count 50,
+seconds 5; classtype:attempted-recon;
+metadata: mitre_technique_id T1046;
+sid:1000010; rev:3;)
+\end{lstlisting}
+
+\subsection{Operational Dashboard}
+The Kibana dashboard (Fig.~\ref{fig:dashboard}) consolidates the enriched data
+into a single operational view. It exposes summary key-performance indicators
+(total NIDS alerts, average MTTD/MTTR, incidents requiring action, total priority
+score), an attack timeline, the distribution of attack types, the MITRE ATT\&CK
+technique distribution, per-scenario detection and response latency, a
+threat-actor table, a hybrid NIDS/HIDS detection breakdown, and a plain-language
+incident report. Each panel reads directly from Elasticsearch, so the view
+reflects the live state of the environment.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{cti-dashboard.png}
+\caption{Operational CTI dashboard (``CTI Platform --- ELK Stack'') showing the
+Stage-1 results: total NIDS alerts, average MTTD/MTTR, priority score, attack
+timeline, MITRE technique distribution, threat actors, and hybrid NIDS/HIDS
+detection breakdown.}
+\label{fig:dashboard}
+\end{figure}
+
+\section{Results and Discussion}
+\subsection{Detection and Latency}
+Across the 90 iterations the system achieved a Detection Rate of 100\% (90/90).
+Table~\ref{tab:results} and Fig.~\ref{fig:hasil} summarize the per-scenario
+performance. The MTTD remained below one second for every scenario (Nmap
+0.70~s, Hydra 0.80~s, Nikto 0.93~s), far below the industry benchmark of minutes
+to hours and consistent with the one-to-two-second automated detection and
+response reported for an integrated Wazuh--Suricata--ELK system
+\cite{noswantoro2025implementasi}. Automated response through
+Wazuh active response yielded an MTTR of 8.73~s for Hydra and 1.63~s for Nikto;
+Nmap, being reconnaissance, is detected but not blocked and therefore has no
+MTTR.
+
+\begin{table}[t]
+\caption{Per-scenario Stage-1 performance (90 iterations).}
+\label{tab:results}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Scenario} & \textbf{MITRE} & \textbf{Detection} & \textbf{MTTD} & \textbf{MTTR}\\
+\midrule
+Nmap (port scan)  & T1046     & 100\% (30/30) & 0.70 s & --- \\
+Hydra (SSH brute) & T1110.001 & 100\% (30/30) & 0.80 s & 8.73 s \\
+Nikto (web scan)  & T1595.002 & 100\% (30/30) & 0.93 s & 1.63 s \\
+\midrule
+\textbf{Overall}  & ---       & \textbf{100\% (90/90)} & \textbf{0.81 s} & \textbf{5.18 s} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{cti-hasil.png}
+\caption{Detection and response performance per scenario: MTTD (network
+detection) and MTTR (automated response). Detection Rate is 100\% (90/90).}
+\label{fig:hasil}
+\end{figure}
+
+\subsection{Alert Aggregation}
+A single attack execution produces tens of individual alert events in
+Elasticsearch, yet the dashboard condenses them into a small number of meaningful
+visual elements (a MITRE technique segment, a threat-actor row, and a
+plain-language incident report). On an operational scale, in which the raw log
+index accumulates more than one hundred thousand events, this aggregation
+substantially reduces the information the analyst must process, directly
+mitigating alert fatigue. The hybrid detection breakdown further confirms that
+each brute-force attack is simultaneously observed by the NIDS (network view) and
+the HIDS (host view), increasing the confidence of the resulting incident.
+
+\subsection{Discussion}
+The reported MTTD reflects the end-to-end latency of the automated detection
+pipeline (from attack launch to alert persistence in Elasticsearch) rather than
+the awareness time of a human analyst. The quantitative evidence therefore
+demonstrates that the system \emph{enables} fast, contextual decision support:
+detection in the order of one second, automated containment in seconds, and
+prioritized, human-readable incidents. A complementary human-factor study, in
+which practitioners and students compare a raw log view against the optimized
+dashboard in a before--after design, has been fully specified as future work to
+directly measure the impact on analyst decision speed.
+
+\section{Conclusion}
+\label{sec:conclusion}
+This paper presented an optimized ELK Stack visualization for operational CTI
+decision support that couples a hybrid NIDS/HIDS detection scheme with MITRE
+ATT\&CK enrichment, Pyramid-of-Pain classification, and priority scoring. Under a
+controlled 90-iteration workload the system achieved a 100\% Detection Rate, a
+sub-second MTTD (0.70--0.93~s), and an automated MTTR of 8.73~s and 1.63~s for
+brute force and web scanning, respectively. By transforming high-volume raw logs
+into prioritized, contextual, and human-readable incidents, the dashboard
+provides quantitative support for faster operational decision making without
+degrading detection accuracy.
+
+Future work will (i) execute the before--after human-factor evaluation to measure
+the impact on analyst decision speed; (ii) broaden the attack scenarios to
+include exploitation and low-and-slow techniques; (iii) enlarge the MITRE mapping
+dictionary; and (iv) validate the approach in a more representative,
+production-scale environment.
+
+\section*{Acknowledgment}
+The authors thank the Department of Information Technology, Politeknik Negeri
+Malang, for the laboratory support that made this research possible.
+
+\bibliographystyle{IEEEtran}
+\bibliography{main}
+
+\end{document}
